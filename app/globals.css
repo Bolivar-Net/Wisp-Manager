@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink-900 font-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-signal-100 text-signal-600;
+  }
+
+  :focus-visible {
+    outline: 2px solid #3457d5;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-ink-100 rounded-card shadow-card;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply btn bg-ink-900 text-white hover:bg-ink-700;
+  }
+
+  .btn-secondary {
+    @apply btn bg-ink-100 text-ink-700 hover:bg-ink-200;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose text-white hover:bg-rose/90;
+  }
+
+  .btn-ghost {
+    @apply btn text-ink-500 hover:bg-ink-100 hover:text-ink-900;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-ink-200 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-300 focus:border-signal focus:ring-1 focus:ring-signal outline-none transition-colors;
+  }
+
+  .label {
+    @apply block text-xs font-medium text-ink-500 mb-1.5;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  .badge-active {
+    @apply badge bg-mint-100 text-mint;
+  }
+
+  .badge-suspended {
+    @apply badge bg-rose-100 text-rose;
+  }
+
+  .badge-pending {
+    @apply badge bg-amber-100 text-amber;
+  }
+
+  .badge-neutral {
+    @apply badge bg-ink-100 text-ink-500;
+  }
+}
+
+/* Motivo de firma: barras de señal, usadas como marca y como indicador de estado de red */
+@layer utilities {
+  .signal-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+  }
+  .signal-bars span {
+    width: 3px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .signal-bars span:nth-child(1) { height: 30%; }
+  .signal-bars span:nth-child(2) { height: 55%; }
+  .signal-bars span:nth-child(3) { height: 80%; }
+  .signal-bars span:nth-child(4) { height: 100%; }
+}
