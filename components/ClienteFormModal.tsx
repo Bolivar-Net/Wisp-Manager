@@ -174,7 +174,7 @@ export function ClienteFormModal({ cliente, onClose, onGuardado }: Props) {
         <div>
           <label className="label">Día de pago</label>
           <div className="flex gap-2">
-            {[15, 30].map((dia) => (
+            {([15, 30] as const).map((dia) => (
               <button
                 key={dia}
                 type="button"
