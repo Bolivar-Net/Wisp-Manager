@@ -178,7 +178,7 @@ export function ClienteFormModal({ cliente, onClose, onGuardado }: Props) {
               <button
                 key={dia}
                 type="button"
-                onClick={() => setForm({ ...form, dia_pago: dia })}
+                onClick={() => setForm({ ...form, dia_pago: dia as 15 | 30 })}
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                   form.dia_pago === dia
                     ? "border-signal bg-signal-100 text-signal-600"
