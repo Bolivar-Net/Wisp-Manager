@@ -54,10 +54,11 @@ export function ClienteFormModal({ cliente, onClose, onGuardado }: Props) {
           .single();
 
     if (error || !data) {
+      const esIpDuplicada = error?.code === "23505"; // unique_violation en Postgres
       setError(
-        error?.message.includes("ip_address")
+        esIpDuplicada
           ? "Esa IP ya está asignada a otro cliente."
-          : "No se pudo guardar. Revisa los datos e intenta de nuevo."
+          : `No se pudo guardar: ${error?.message ?? "error desconocido"}`
       );
       setGuardando(false);
       return;
@@ -178,7 +179,7 @@ export function ClienteFormModal({ cliente, onClose, onGuardado }: Props) {
               <button
                 key={dia}
                 type="button"
-                onClick={() => setForm({ ...form, dia_pago: dia as 15 | 30 })}
+                onClick={() => setForm({ ...form, dia_pago: dia })}
                 className={`flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                   form.dia_pago === dia
                     ? "border-signal bg-signal-100 text-signal-600"
