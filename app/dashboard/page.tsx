@@ -37,6 +37,28 @@ export default function DashboardPage() {
     )
     .filter(c => filterDia === 'todos' || c.dia_pago === parseInt(filterDia));
 
+  // ✅ FUNCIONES PARA LOS BOTONES
+  async function handleDelete(id: string) {
+    if (!confirm('¿Eliminar este cliente?')) return;
+    await supabase.from('clientes').delete().eq('id', id);
+    loadClientes();
+  }
+
+  async function handleToggleStatus(id: string, currentStatus: string) {
+    const newStatus = currentStatus === 'activo' ? 'suspendido' : 'activo';
+    await supabase.from('clientes').update({ estado: newStatus }).eq('id', id);
+    loadClientes();
+  }
+
+  function handleEdit(cliente: any) {
+    setEditingClient(cliente);
+    setShowModal(true);
+  }
+
+  function handlePagar(cliente: any) {
+    router.push(`/dashboard/pagos?cliente=${cliente.id}`);
+  }
+
   return (
     <div>
       <h1 className="text-2xl lg:text-3xl font-bold mb-6">📊 Clientes</h1>
@@ -47,7 +69,7 @@ export default function DashboardPage() {
             setEditingClient(null);
             setShowModal(true);
           }}
-          className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors"
+          className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors text-white"
         >
           + Nuevo Cliente
         </button>
@@ -58,7 +80,7 @@ export default function DashboardPage() {
             placeholder="🔍 Buscar por nombre o IP..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
           />
 
           <div className="flex gap-2 overflow-x-auto pb-1">
@@ -93,47 +115,66 @@ export default function DashboardPage() {
               <div key={cliente.id} className="bg-gray-800 rounded-lg p-4 border border-gray-700">
                 <div className="flex justify-between items-start mb-3">
                   <div>
-                    <h3 className="font-semibold text-lg">{cliente.nombre}</h3>
+                    <h3 className="font-semibold text-lg text-white">{cliente.nombre}</h3>
                     <p className="text-sm text-gray-400">{cliente.ip_address || 'Sin IP'}</p>
                   </div>
                   <span className={`
                     text-xs px-2 py-1 rounded-full
-                    ${cliente.status === 'activo' ? 'bg-green-600' :
-                      cliente.status === 'suspendido' ? 'bg-red-600' :
+                    ${cliente.estado === 'activo' ? 'bg-green-600' :
+                      cliente.estado === 'suspendido' ? 'bg-red-600' :
                       'bg-yellow-600'}
                   `}>
-                    {cliente.status}
+                    {cliente.estado || 'activo'}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <span className="text-gray-400">📞 Teléfono</span>
-                    <p className="font-medium">{cliente.telefono || '-'}</p>
+                    <p className="font-medium text-white">{cliente.telefono || '-'}</p>
                   </div>
                   <div>
                     <span className="text-gray-400">📅 Corte</span>
-                    <p className="font-medium">Día {cliente.dia_pago}</p>
+                    <p className="font-medium text-white">Día {cliente.dia_pago}</p>
                   </div>
                   <div>
                     <span className="text-gray-400">💰 Plan</span>
-                    <p className="font-medium">${cliente.plan_price}</p>
+                    <p className="font-medium text-white">${cliente.monto_mensual}</p>
                   </div>
                   <div>
                     <span className="text-gray-400">📆 Estado</span>
-                    <p className="font-medium">{getEstadoPago(cliente)}</p>
+                    <p className="font-medium text-white">{getEstadoPago(cliente)}</p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-700">
-                  <button className="flex-1 px-3 py-1.5 bg-blue-700 hover:bg-blue-600 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => handlePagar(cliente)}
+                    className="flex-1 px-3 py-1.5 bg-green-600 hover:bg-green-500 rounded-lg text-sm transition-colors text-white"
+                  >
                     💰 Pagar
                   </button>
-                  <button className="flex-1 px-3 py-1.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                  <button
+                    onClick={() => handleEdit(cliente)}
+                    className="flex-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 rounded-lg text-sm transition-colors text-white"
+                  >
                     ✏️ Editar
                   </button>
-                  <button className="flex-1 px-3 py-1.5 bg-red-700 hover:bg-red-600 rounded-lg text-sm transition-colors">
-                    ⛔ Suspender
+                  <button
+                    onClick={() => handleToggleStatus(cliente.id, cliente.estado)}
+                    className={`flex-1 px-3 py-1.5 rounded-lg text-sm transition-colors text-white ${
+                      cliente.estado === 'activo' 
+                        ? 'bg-yellow-600 hover:bg-yellow-500' 
+                        : 'bg-green-600 hover:bg-green-500'
+                    }`}
+                  >
+                    {cliente.estado === 'activo' ? '⛔ Suspender' : '✅ Activar'}
+                  </button>
+                  <button
+                    onClick={() => handleDelete(cliente.id)}
+                    className="flex-1 px-3 py-1.5 bg-red-600 hover:bg-red-500 rounded-lg text-sm transition-colors text-white"
+                  >
+                    🗑️ Eliminar
                   </button>
                 </div>
               </div>
@@ -145,45 +186,68 @@ export default function DashboardPage() {
             <table className="w-full text-sm">
               <thead className="bg-gray-800">
                 <tr>
-                  <th className="px-4 py-3 text-left">Cliente</th>
-                  <th className="px-4 py-3 text-left">IP</th>
-                  <th className="px-4 py-3 text-left">Teléfono</th>
-                  <th className="px-4 py-3 text-left">Plan</th>
-                  <th className="px-4 py-3 text-left">Corte</th>
-                  <th className="px-4 py-3 text-left">Estado</th>
-                  <th className="px-4 py-3 text-left">Este mes</th>
-                  <th className="px-4 py-3 text-left">Acciones</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Cliente</th>
+                  <th className="px-4 py-3 text-left text-gray-400">IP</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Teléfono</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Plan</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Corte</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Estado</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Este mes</th>
+                  <th className="px-4 py-3 text-left text-gray-400">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredClientes.map((cliente) => (
                   <tr key={cliente.id} className="border-b border-gray-800 hover:bg-gray-800/50">
-                    <td className="px-4 py-3 font-medium">{cliente.nombre}</td>
+                    <td className="px-4 py-3 font-medium text-white">{cliente.nombre}</td>
                     <td className="px-4 py-3 text-gray-400">{cliente.ip_address || '-'}</td>
-                    <td className="px-4 py-3">{cliente.telefono || '-'}</td>
-                    <td className="px-4 py-3">${cliente.plan_price}</td>
-                    <td className="px-4 py-3">Día {cliente.dia_pago}</td>
+                    <td className="px-4 py-3 text-gray-300">{cliente.telefono || '-'}</td>
+                    <td className="px-4 py-3 text-gray-300">${cliente.monto_mensual}</td>
+                    <td className="px-4 py-3 text-gray-300">Día {cliente.dia_pago}</td>
                     <td className="px-4 py-3">
                       <span className={`
                         text-xs px-2 py-1 rounded-full
-                        ${cliente.status === 'activo' ? 'bg-green-600' :
-                          cliente.status === 'suspendido' ? 'bg-red-600' :
+                        ${cliente.estado === 'activo' ? 'bg-green-600' :
+                          cliente.estado === 'suspendido' ? 'bg-red-600' :
                           'bg-yellow-600'}
                       `}>
-                        {cliente.status}
+                        {cliente.estado || 'activo'}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{getEstadoPago(cliente)}</td>
+                    <td className="px-4 py-3 text-gray-300">{getEstadoPago(cliente)}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1 flex-wrap">
-                        <button className="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition-colors">
-                          ✏️
-                        </button>
-                        <button className="px-2 py-1 bg-green-700 hover:bg-green-600 rounded text-xs transition-colors">
+                        <button
+                          onClick={() => handlePagar(cliente)}
+                          className="px-2 py-1 bg-green-600 hover:bg-green-500 rounded text-xs transition-colors text-white"
+                          title="Pagar"
+                        >
                           💰
                         </button>
-                        <button className="px-2 py-1 bg-red-700 hover:bg-red-600 rounded text-xs transition-colors">
-                          ⛔
+                        <button
+                          onClick={() => handleEdit(cliente)}
+                          className="px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs transition-colors text-white"
+                          title="Editar"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => handleToggleStatus(cliente.id, cliente.estado)}
+                          className={`px-2 py-1 rounded text-xs transition-colors text-white ${
+                            cliente.estado === 'activo' 
+                              ? 'bg-yellow-600 hover:bg-yellow-500' 
+                              : 'bg-green-600 hover:bg-green-500'
+                          }`}
+                          title={cliente.estado === 'activo' ? 'Suspender' : 'Activar'}
+                        >
+                          {cliente.estado === 'activo' ? '⛔' : '✅'}
+                        </button>
+                        <button
+                          onClick={() => handleDelete(cliente.id)}
+                          className="px-2 py-1 bg-red-600 hover:bg-red-500 rounded text-xs transition-colors text-white"
+                          title="Eliminar"
+                        >
+                          🗑️
                         </button>
                       </div>
                     </td>
@@ -194,6 +258,144 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+
+      {/* Modal de cliente */}
+      {showModal && (
+        <ClientModal
+          cliente={editingClient}
+          onClose={() => {
+            setShowModal(false);
+            setEditingClient(null);
+          }}
+          onSave={() => {
+            setShowModal(false);
+            setEditingClient(null);
+            loadClientes();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ✅ COMPONENTE MODAL
+function ClientModal({ cliente, onClose, onSave }: any) {
+  const supabase = createClient();
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    const form = e.target as HTMLFormElement;
+    const data = {
+      nombre: (form.nombre as any).value,
+      telefono: (form.telefono as any).value || null,
+      ip_address: (form.ip_address as any).value || null,
+      plan: (form.plan as any).value || 'Residencial',
+      monto_mensual: parseFloat((form.monto_mensual as any).value) || 40,
+      dia_pago: parseInt((form.dia_pago as any).value) || 30,
+      estado: 'activo',
+    };
+
+    if (cliente) {
+      await supabase.from('clientes').update(data).eq('id', cliente.id);
+    } else {
+      await supabase.from('clientes').insert(data);
+    }
+    setLoading(false);
+    onSave();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+      <div className="bg-gray-800 rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-white">
+              {cliente ? '✏️ Editar Cliente' : '➕ Nuevo Cliente'}
+            </h2>
+            <button onClick={onClose} className="text-2xl text-gray-400 hover:text-white">
+              ×
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Nombre *</label>
+              <input
+                name="nombre"
+                defaultValue={cliente?.nombre || ''}
+                required
+                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Teléfono</label>
+              <input
+                name="telefono"
+                defaultValue={cliente?.telefono || ''}
+                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">IP Asignada</label>
+              <input
+                name="ip_address"
+                defaultValue={cliente?.ip_address || ''}
+                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Plan</label>
+                <input
+                  name="plan"
+                  defaultValue={cliente?.plan || 'Residencial'}
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-1">Monto ($)</label>
+                <input
+                  name="monto_mensual"
+                  type="number"
+                  step="0.01"
+                  defaultValue={cliente?.monto_mensual || 40}
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-1">Día Corte</label>
+              <select
+                name="dia_pago"
+                defaultValue={cliente?.dia_pago || 30}
+                className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-white"
+              >
+                <option value="15">Día 15</option>
+                <option value="30">Día 30</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full sm:w-auto px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors text-white"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full sm:w-auto flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors disabled:opacity-50 text-white"
+              >
+                {loading ? 'Guardando...' : 'Guardar'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
