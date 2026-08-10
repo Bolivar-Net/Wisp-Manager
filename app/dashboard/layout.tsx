@@ -1,10 +1,10 @@
 // app/dashboard/layout.tsx
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { useState, useEffect } from 'react';
 
 export default function DashboardLayout({
   children,
@@ -31,16 +31,15 @@ export default function DashboardLayout({
   };
 
   const navItems = [
-    { href: '/dashboard', icon: '📊', label: 'Dashboard' },
+    { href: '/dashboard', icon: '📊', label: 'Clientes' },
     { href: '/dashboard/pagos', icon: '💰', label: 'Pagos' },
     { href: '/dashboard/configuracion', icon: '⚙️', label: 'Configuración' },
   ];
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
-      {/* ✅ Sidebar - responsive con toggle */}
       <div className="flex">
-        {/* Botón hamburguesa (solo en móvil) */}
+        {/* ✅ Botón hamburguesa (solo en móvil) */}
         <button
           onClick={() => setSidebarOpen(!sidebarOpen)}
           className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-gray-800 rounded-lg border border-gray-700"

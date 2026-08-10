@@ -1,113 +1,199 @@
-// app/dashboard/layout.tsx
+// app/dashboard/page.tsx
 'use client';
 
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import { useState, useEffect } from 'react';
+import { createClient } from '@/lib/supabase/client';
+import { formatDate, getEstadoPago } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const pathname = usePathname();
-  const router = useRouter();
+export default function DashboardPage() {
   const supabase = createClient();
-  const [empresa, setEmpresa] = useState<any>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const router = useRouter();
+  const [clientes, setClientes] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
+  const [filterDia, setFilterDia] = useState<string>('todos');
+  const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [editingClient, setEditingClient] = useState<any>(null);
 
   useEffect(() => {
-    const fetchEmpresa = async () => {
-      const { data } = await supabase.from('empresa').select('*').single();
-      setEmpresa(data);
-    };
-    fetchEmpresa();
-  }, [supabase]);
+    loadClientes();
+  }, []);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push('/login');
-  };
+  async function loadClientes() {
+    setLoading(true);
+    const { data } = await supabase
+      .from('clientes')
+      .select('*, pagos(*)')
+      .order('nombre');
+    setClientes(data || []);
+    setLoading(false);
+  }
 
-  const navItems = [
-    { href: '/dashboard', icon: '📊', label: 'Dashboard' },
-    { href: '/dashboard/pagos', icon: '💰', label: 'Pagos' },
-    { href: '/dashboard/configuracion', icon: '⚙️', label: 'Configuración' },
-  ];
+  const filteredClientes = clientes
+    .filter(c => 
+      c.nombre.toLowerCase().includes(search.toLowerCase()) ||
+      c.ip_address?.includes(search)
+    )
+    .filter(c => filterDia === 'todos' || c.dia_pago === parseInt(filterDia));
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      {/* ✅ Sidebar - responsive con toggle */}
-      <div className="flex">
-        {/* Botón hamburguesa (solo en móvil) */}
+    <div>
+      <h1 className="text-2xl lg:text-3xl font-bold mb-6">📊 Clientes</h1>
+
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-gray-800 rounded-lg border border-gray-700"
+          onClick={() => {
+            setEditingClient(null);
+            setShowModal(true);
+          }}
+          className="w-full sm:w-auto px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg font-medium transition-colors"
         >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          + Nuevo Cliente
         </button>
 
-        {/* Overlay para cerrar sidebar en móvil */}
-        {sidebarOpen && (
-          <div
-            className="lg:hidden fixed inset-0 z-40 bg-black/50"
-            onClick={() => setSidebarOpen(false)}
+        <div className="flex-1 flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            placeholder="🔍 Buscar por nombre o IP..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-        )}
 
-        {/* Sidebar */}
-        <aside
-          className={`
-            fixed lg:sticky top-0 z-40 h-screen w-64 bg-gray-800 border-r border-gray-700
-            transition-transform duration-300 ease-in-out
-            ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          `}
-        >
-          <div className="p-4 border-b border-gray-700">
-            <h1 className="text-xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              {empresa?.nombre || 'WISP Manager'}
-            </h1>
-          </div>
-
-          <nav className="p-4 space-y-2">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {['todos', '15', '30'].map((dia) => (
+              <button
+                key={dia}
+                onClick={() => setFilterDia(dia)}
                 className={`
-                  flex items-center gap-3 px-4 py-3 rounded-lg transition-colors
-                  ${pathname === item.href
+                  px-3 py-1 rounded-lg text-sm font-medium transition-colors whitespace-nowrap
+                  ${filterDia === dia
                     ? 'bg-blue-600 text-white'
-                    : 'hover:bg-gray-700'
+                    : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
                   }
                 `}
               >
-                <span className="text-xl">{item.icon}</span>
-                <span>{item.label}</span>
-              </Link>
+                {dia === 'todos' ? '📅 Todos' : `Día ${dia}`}
+              </button>
             ))}
-          </nav>
-
-          <div className="absolute bottom-0 w-full p-4 border-t border-gray-700">
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors text-red-400"
-            >
-              <span className="text-xl">🚪</span>
-              <span>Cerrar Sesión</span>
-            </button>
           </div>
-        </aside>
-
-        {/* Contenido principal */}
-        <main className="flex-1 min-h-screen p-4 lg:p-6 pt-16 lg:pt-6">
-          {children}
-        </main>
+        </div>
       </div>
+
+      {loading ? (
+        <div className="text-center py-12 text-gray-500">Cargando...</div>
+      ) : filteredClientes.length === 0 ? (
+        <div className="text-center py-12 text-gray-500">No hay clientes</div>
+      ) : (
+        <>
+          {/* ✅ VISTA MÓVIL: Tarjetas */}
+          <div className="block md:hidden space-y-4">
+            {filteredClientes.map((cliente) => (
+              <div key={cliente.id} className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+                <div className="flex justify-between items-start mb-3">
+                  <div>
+                    <h3 className="font-semibold text-lg">{cliente.nombre}</h3>
+                    <p className="text-sm text-gray-400">{cliente.ip_address || 'Sin IP'}</p>
+                  </div>
+                  <span className={`
+                    text-xs px-2 py-1 rounded-full
+                    ${cliente.status === 'activo' ? 'bg-green-600' :
+                      cliente.status === 'suspendido' ? 'bg-red-600' :
+                      'bg-yellow-600'}
+                  `}>
+                    {cliente.status}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <span className="text-gray-400">📞 Teléfono</span>
+                    <p className="font-medium">{cliente.telefono || '-'}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-400">📅 Corte</span>
+                    <p className="font-medium">Día {cliente.dia_pago}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-400">💰 Plan</span>
+                    <p className="font-medium">${cliente.plan_price}</p>
+                  </div>
+                  <div>
+                    <span className="text-gray-400">📆 Estado</span>
+                    <p className="font-medium">{getEstadoPago(cliente)}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-gray-700">
+                  <button className="flex-1 px-3 py-1.5 bg-blue-700 hover:bg-blue-600 rounded-lg text-sm transition-colors">
+                    💰 Pagar
+                  </button>
+                  <button className="flex-1 px-3 py-1.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-sm transition-colors">
+                    ✏️ Editar
+                  </button>
+                  <button className="flex-1 px-3 py-1.5 bg-red-700 hover:bg-red-600 rounded-lg text-sm transition-colors">
+                    ⛔ Suspender
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* ✅ VISTA ESCRITORIO: Tabla */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-800">
+                <tr>
+                  <th className="px-4 py-3 text-left">Cliente</th>
+                  <th className="px-4 py-3 text-left">IP</th>
+                  <th className="px-4 py-3 text-left">Teléfono</th>
+                  <th className="px-4 py-3 text-left">Plan</th>
+                  <th className="px-4 py-3 text-left">Corte</th>
+                  <th className="px-4 py-3 text-left">Estado</th>
+                  <th className="px-4 py-3 text-left">Este mes</th>
+                  <th className="px-4 py-3 text-left">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredClientes.map((cliente) => (
+                  <tr key={cliente.id} className="border-b border-gray-800 hover:bg-gray-800/50">
+                    <td className="px-4 py-3 font-medium">{cliente.nombre}</td>
+                    <td className="px-4 py-3 text-gray-400">{cliente.ip_address || '-'}</td>
+                    <td className="px-4 py-3">{cliente.telefono || '-'}</td>
+                    <td className="px-4 py-3">${cliente.plan_price}</td>
+                    <td className="px-4 py-3">Día {cliente.dia_pago}</td>
+                    <td className="px-4 py-3">
+                      <span className={`
+                        text-xs px-2 py-1 rounded-full
+                        ${cliente.status === 'activo' ? 'bg-green-600' :
+                          cliente.status === 'suspendido' ? 'bg-red-600' :
+                          'bg-yellow-600'}
+                      `}>
+                        {cliente.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{getEstadoPago(cliente)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1 flex-wrap">
+                        <button className="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded text-xs transition-colors">
+                          ✏️
+                        </button>
+                        <button className="px-2 py-1 bg-green-700 hover:bg-green-600 rounded text-xs transition-colors">
+                          💰
+                        </button>
+                        <button className="px-2 py-1 bg-red-700 hover:bg-red-600 rounded text-xs transition-colors">
+                          ⛔
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   );
 }
