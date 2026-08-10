@@ -1,5 +1,3 @@
-// lib/utils.ts
-
 export type Cliente = {
   id: string;
   nombre: string;
@@ -57,6 +55,12 @@ export function nombreMes(mesReferencia: string): string {
 
 export type EstadoPago = "al_dia" | "pendiente" | "por_vencer" | "vencido";
 
+// Enfoque A: estado calculado en el momento (sin cron), a partir de si
+// existe un pago con mes_referencia = mes actual y de la cercanía al
+// día de corte (15 o 30). Estos mismos umbrales son los que usaría
+// más adelante un cron de notificaciones (ver clientes_a_notificar_hoy
+// en supabase/schema.sql), así que si cambias el criterio aquí,
+// cámbialo también allá.
 export function estadoPago(
   clienteId: string,
   diaPago: 15 | 30,
@@ -71,10 +75,12 @@ export function estadoPago(
   return "pendiente";
 }
 
+// Mantiene compatibilidad simple para exportaciones CSV.
 export function estaAlDia(clienteId: string, pagosDelMes: Pago[]): boolean {
   return pagosDelMes.some((p) => p.cliente_id === clienteId);
 }
 
+// Convierte un arreglo de objetos a un archivo CSV y dispara la descarga en el navegador.
 export function descargarCSV(nombreArchivo: string, filas: Record<string, string | number>[]) {
   if (filas.length === 0) return;
 
@@ -98,40 +104,4 @@ export function descargarCSV(nombreArchivo: string, filas: Record<string, string
   enlace.click();
   document.body.removeChild(enlace);
   URL.revokeObjectURL(url);
-}
-
-// ============================================
-// ✅ ALIAS PARA COMPATIBILIDAD CON EL CÓDIGO EXISTENTE
-// ============================================
-
-/**
- * Alias de formatoFecha para compatibilidad con el código que usa formatDate
- */
-export function formatDate(fechaISO: string | null | undefined): string {
-  if (!fechaISO) return '-';
-  try {
-    return formatoFecha(fechaISO);
-  } catch {
-    return '-';
-  }
-}
-
-/**
- * Alias de estadoPago para compatibilidad con el código que usa getEstadoPago
- * Espera un objeto cliente con pagos incluidos
- */
-export function getEstadoPago(cliente: any): string {
-  if (!cliente) return 'Sin datos';
-  
-  const pagosDelMes = cliente.pagos || [];
-  const estado = estadoPago(cliente.id, cliente.dia_pago as 15 | 30, pagosDelMes);
-  
-  const estados = {
-    'al_dia': 'Al día ✅',
-    'pendiente': 'Pendiente ⏳',
-    'por_vencer': 'Por vencer ⚠️',
-    'vencido': 'Vencido ❌'
-  };
-  
-  return estados[estado] || estado;
 }
